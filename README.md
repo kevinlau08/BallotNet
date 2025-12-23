@@ -1,110 +1,133 @@
-# FHEVM Hardhat Template
+# BallotNet
 
-A Hardhat-based template for developing Fully Homomorphic Encryption (FHE) enabled Solidity smart contracts using the
-FHEVM protocol by Zama.
+BallotNet is a privacy-preserving voting dApp built on Zama FHEVM. It enables anyone to create a poll, allows anyone to
+vote with fully homomorphic encryption, keeps tallies encrypted during the vote, and reveals results only after the poll
+ends. The system supports publishing verified results on-chain after decryption.
 
-## Quick Start
+## Problem
+Most on-chain voting systems expose user choices and can leak partial results early, which biases outcomes and undermines
+privacy. Traditional off-chain systems often require a trusted tallying authority, limiting transparency and auditability.
 
-For detailed instructions see:
-[FHEVM Hardhat Quick Start Tutorial](https://docs.zama.ai/protocol/solidity-guides/getting-started/quick-start-tutorial)
+## Solution
+BallotNet uses Zama FHEVM to encrypt every vote on-chain. Encrypted tallies update as votes arrive, while decryption is
+blocked until the poll ends. After the end time, anyone can trigger finalization and make results public, with optional
+on-chain publishing for verification.
 
+## How It Works
+1. A user creates a poll with a name, 2-4 options, and an end time.
+2. Voters submit encrypted choices; plaintext votes never touch the chain.
+3. The contract maintains encrypted tallies throughout the voting period.
+4. After the end time, anyone can finalize to make results public and decryptable.
+5. The decrypted results can be posted on-chain, enabling public verification.
+
+## Advantages
+- Privacy by default: votes remain encrypted at rest and in computation.
+- No early disclosure: tallies cannot be decrypted until the poll ends.
+- Verifiable outcome: results can be published on-chain for public audit.
+- Open participation: any address can create and vote in polls.
+- Trust minimization: no trusted tallying server is needed.
+
+## Tech Stack
+- Smart contracts: Solidity, Hardhat, Zama FHEVM libraries
+- Frontend: React + Vite
+- Web3: viem (reads) and ethers (writes)
+- Wallets: RainbowKit + wagmi
+- Relayer: Zama relayer SDK (see docs in `docs/`)
+
+## Repository Layout
+```
+contracts/        Solidity contracts
+deploy/           Deployment scripts
+tasks/            Hardhat tasks
+test/             Contract tests
+deployments/      Deployment artifacts and ABI outputs
+docs/             Zama-related docs and references
+home/             Frontend (React + Vite)
+```
+
+## Setup and Usage
 ### Prerequisites
+- Node.js 20+
+- npm
 
-- **Node.js**: Version 20 or higher
-- **npm or yarn/pnpm**: Package manager
-
-### Installation
-
-1. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-2. **Set up environment variables**
-
-   ```bash
-   npx hardhat vars set MNEMONIC
-
-   # Set your Infura API key for network access
-   npx hardhat vars set INFURA_API_KEY
-
-   # Optional: Set Etherscan API key for contract verification
-   npx hardhat vars set ETHERSCAN_API_KEY
-   ```
-
-3. **Compile and test**
-
-   ```bash
-   npm run compile
-   npm run test
-   ```
-
-4. **Deploy to local network**
-
-   ```bash
-   # Start a local FHEVM-ready node
-   npx hardhat node
-   # Deploy to local network
-   npx hardhat deploy --network localhost
-   ```
-
-5. **Deploy to Sepolia Testnet**
-
-   ```bash
-   # Deploy to Sepolia
-   npx hardhat deploy --network sepolia
-   # Verify contract on Etherscan
-   npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
-   ```
-
-6. **Test on Sepolia Testnet**
-
-   ```bash
-   # Once deployed, you can run a simple test on Sepolia.
-   npx hardhat test --network sepolia
-   ```
-
-## 📁 Project Structure
-
-```
-fhevm-hardhat-template/
-├── contracts/           # Smart contract source files
-│   └── FHECounter.sol   # Example FHE counter contract
-├── deploy/              # Deployment scripts
-├── tasks/               # Hardhat custom tasks
-├── test/                # Test files
-├── hardhat.config.ts    # Hardhat configuration
-└── package.json         # Dependencies and scripts
+### Install Dependencies
+```bash
+npm install
 ```
 
-## 📜 Available Scripts
+### Compile and Test
+```bash
+npm run compile
+npm run test
+```
 
-| Script             | Description              |
-| ------------------ | ------------------------ |
-| `npm run compile`  | Compile all contracts    |
-| `npm run test`     | Run all tests            |
-| `npm run coverage` | Generate coverage report |
-| `npm run lint`     | Run linting checks       |
-| `npm run clean`    | Clean build artifacts    |
+### Run Local Node and Deploy Locally
+Local deployment is required for development validation before testnet deployment.
+```bash
+npx hardhat node
+npx hardhat deploy --network localhost
+```
 
-## 📚 Documentation
+### Run Tasks
+Custom Hardhat tasks live in `tasks/`. Run with:
+```bash
+npx hardhat --help
+```
 
-- [FHEVM Documentation](https://docs.zama.ai/fhevm)
-- [FHEVM Hardhat Setup Guide](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup)
-- [FHEVM Testing Guide](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat/write_test)
-- [FHEVM Hardhat Plugin](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
+### Deploy to Sepolia
+After tasks and tests pass, deploy to Sepolia using a private key.
+```bash
+npx hardhat deploy --network sepolia
+```
 
-## 📄 License
+### Verify (Optional)
+```bash
+npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
+```
 
-This project is licensed under the BSD-3-Clause-Clear License. See the [LICENSE](LICENSE) file for details.
+## Environment Configuration (Contracts Only)
+Hardhat reads values from `.env`:
+- `PRIVATE_KEY` (required)
+- `INFURA_API_KEY` (required)
+- `ETHERSCAN_API_KEY` (optional)
 
-## 🆘 Support
+Mnemonic-based deployment is not used.
 
-- **GitHub Issues**: [Report bugs or request features](https://github.com/zama-ai/fhevm/issues)
-- **Documentation**: [FHEVM Docs](https://docs.zama.ai)
-- **Community**: [Zama Discord](https://discord.gg/zama)
+## Frontend
+The frontend is in `home/`.
+```bash
+cd home
+npm install
+npm run dev
+```
 
----
+Frontend rules:
+- Reads use viem, writes use ethers.
+- No Tailwind, no local storage usage, no localhost network.
+- No frontend environment variables.
+- No JSON files inside frontend code.
+- ABI must be copied from `deployments/sepolia` after each deployment.
 
-**Built with ❤️ by the Zama team**
+## ABI Sync
+Contract ABIs are generated in `deployments/sepolia`. The frontend must use those ABIs to stay aligned with on-chain
+interfaces.
+
+## Security and Privacy Notes
+- FHE keeps votes encrypted during storage and computation.
+- Decryption is permitted only after the end time and explicit finalization.
+- Result publication on-chain enables community verification.
+
+## Limitations
+- FHE operations are more computationally expensive than plaintext voting.
+- Decryption relies on protocol availability after poll finalization.
+- The project targets Sepolia for public testing and demonstration.
+
+## Future Plans
+- Multi-poll dashboards with better discovery and filtering.
+- Batch finalization and result publishing.
+- Additional result-verification tooling for third-party auditors.
+- Multi-chain deployments after testnet stability.
+- Advanced voting modes (ranked choice, weighted votes).
+
+## License
+BSD-3-Clause-Clear. See `LICENSE`.
